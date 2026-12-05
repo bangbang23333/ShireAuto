@@ -7,6 +7,7 @@
 ## 特性
 
 - **多账号**：`accounts/` 下每个 `.yaml` 就是一个账号，互不影响，可单独启用/停用、单独覆盖超时等参数。
+- **登录态写回账号文件**：登录成功的 cookie 直接存进 `accounts/<账号>.yaml` 的 `cookie:` 块，下次运行时先验一下再用，有效就跳过登录（少打一次登录请求，也少踩 UCenter 503）。
 - **邮件通知**：`config/mail.yaml` 独立配置，SMTP（ssl / starttls / 明文）三选一，汇总一封邮件（含 HTML 表格）。支持"没有新签到就不发信"、"失败才发信"等策略。
 - **幂等**：一天跑多少次都行，第二次起只会显示"今日已签到"，不会重复加分。
 - **容错**：内置 DNS 污染绕行、登录重试、被临时锁定立即停止（不继续撞）。
@@ -118,6 +119,8 @@ python run.py                       # 全部启用的账号
 python run.py --account paigu_ya    # 只跑一个（可重复 -a）
 python run.py --dry-run             # 只登录+读积分，不访问首页
 python run.py --no-mail             # 本次不发信
+python run.py --no-cache            # 忽略账号文件里的 cookie，强制重新登录
+python run.py --clear-cache         # 清掉所有账号文件里的 cookie 块
 python run.py --list                # 看加载了哪些账号、邮件是否启用
 python run.py --test-mail           # 只测邮件配置
 ```
@@ -151,6 +154,39 @@ python tools/smtp_sink.py --port 2525 --out logs/mail_sink
 python run.py
 ls logs/mail_sink/*.eml     # 收到的邮件（.eml，可直接用邮件客户端打开）
 ```
+
+## 登录态（cookie 写回账号文件）
+
+第一次成功登录后，cookie 会直接追加到该账号的配置文件里：
+
+```yaml
+# accounts/lumine.yaml
+username: lumine
+password: 你的密码
+enabled: true
+label: "荧"
+
+cookie:
+  saved_at: 1796501313
+  0Xg2_2132_auth: "e03fcNaM9LN5..."
+  0Xg2_2132_saltkey: "qIIz5u3N"
+  ...
+```
+
+运行表现：
+
+```bash
+python run.py            # 第 1 次：登录成功（已写入账号文件）
+python run.py            # 第 2 次：复用本地 cookie（未重新登录）
+```
+
+规则：
+
+- 每次运行先用账号文件里的 cookie 请求一次 `/main/forum.php`，页面出现「退出」链接才算有效；
+- 失效（改密码 / 被踢下线 / 过期）会自动清掉那段 `cookie:` 并重新登录、重新写入，不会卡住；
+- `cookie_ttl`（默认 7 天）到期后强制重新登录；
+- `cookie_persist: false` 或 `--no-cache` 可以关掉它；`--clear-cache` 会删掉账号文件里的 `cookie:` 块；
+- 那段 `cookie:` 由工具自动维护（整体覆盖），别在里面手写注释，手写内容请放在它上面。
 
 ## 定时运行
 

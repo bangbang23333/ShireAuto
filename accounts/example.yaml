@@ -21,3 +21,10 @@ label: "备注名"          # 邮件/日志里显示的名字，可留空
 # 可选：覆盖 config/app.yaml 的全局设置（例如这个账号要更长超时）
 # http_timeout: 45
 # login_retries: 8
+
+# 注意：登录成功后，工具会自动在文件末尾追加一段 cookie: 块（用于下次免登录）。
+# 那段内容由程序整体覆盖，别在里面手写注释；要清掉就运行 python run.py --clear-cache
+#
+# cookie:
+#   saved_at: 1796501313
+#   0Xg2_2132_auth: "..."

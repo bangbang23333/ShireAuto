@@ -1,20 +1,19 @@
-# Python
+﻿# Python
 __pycache__/
 *.py[cod]
 .venv/
 venv/
 
-# 运行产物
+# 杩愯浜х墿
 logs/
 *.bak
 
-# 本地配置（含账号密码 / SMTP 凭据，绝不能提交）
-config/app.yaml
+# 鏈湴閰嶇疆锛堝惈璐﹀彿瀵嗙爜 / SMTP 鍑嵁锛岀粷涓嶈兘鎻愪氦锛?config/app.yaml
 config/mail.yaml
 accounts/*.yaml
 !accounts/example.yaml
 
-# 编辑器
-.vscode/
+# 缂栬緫鍣?.vscode/
 .idea/
 .DS_Store
+

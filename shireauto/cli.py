@@ -9,7 +9,8 @@ from pathlib import Path
 from . import __version__
 from .notifier import MailError, send_mail
 from .runner import run_all
-from .settings import ConfigError, load_accounts, load_app, load_mail
+from .settings import (ConfigError, load_accounts, load_app, load_mail,
+                       write_account_cookie)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -21,6 +22,10 @@ def build_parser() -> argparse.ArgumentParser:
                    help="只跑指定账号（文件名或用户名），可重复；默认全部")
     p.add_argument("--dry-run", action="store_true", help="只登录并读取积分，不访问首页")
     p.add_argument("--no-mail", action="store_true", help="本次不发邮件")
+    p.add_argument("--no-cache", action="store_true",
+                   help="本次不读取也不写入 cookie 缓存，强制重新登录")
+    p.add_argument("--clear-cache", action="store_true",
+                   help="删除所有账号的登录态缓存后退出")
     p.add_argument("--list", action="store_true", help="列出已加载的账号后退出")
     p.add_argument("--test-mail", action="store_true", help="只测试邮件配置能否发出")
     p.add_argument("--root", default=None, help="项目根目录（默认当前目录）")
@@ -46,6 +51,19 @@ def main(argv: list[str] | None = None) -> int:
     except ConfigError as exc:
         print(f"[配置错误] {exc}", file=sys.stderr)
         return 2
+
+    if args.clear_cache:
+        removed = 0
+        for acc in accounts:
+            if acc.source and acc.cookie:
+                if write_account_cookie(Path(acc.source), {}, 0):
+                    removed += 1
+        print(f"[cache] 已清除 {removed} 个账号文件里的 cookie 块")
+        return 0
+
+    if args.no_cache:
+        app.cookie_persist = False
+        print("[cache] --no-cache：本次不读取也不写回账号文件里的 cookie")
 
     if args.list:
         print(f"项目根目录：{root}")

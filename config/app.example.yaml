@@ -26,4 +26,9 @@ visit_paths:
   - /
   - /main/forum.php
 
+# 登录态：登录成功后把 cookie 写回 accounts/<账号名>.yaml 的 cookie: 块，
+# 下次运行先拿它去论坛首页验一下，还有效就跳过登录 POST（避开 UCenter 偶发 503）。
+cookie_persist: true
+cookie_ttl: 604800    # 账号文件里的 cookie 最多复用 7 天，过期强制重新登录
+
 log_dir: logs

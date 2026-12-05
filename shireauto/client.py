@@ -11,6 +11,7 @@ from __future__ import annotations
 import re
 import time
 from dataclasses import dataclass, field
+from pathlib import Path
 
 import requests
 from urllib3.util import connection as _u3conn
@@ -20,7 +21,7 @@ try:  # urllib3 2.x 内部同名函数
 except Exception:  # pragma: no cover
     _u3conn_mod = None
 
-from .settings import Account, AppConfig
+from .settings import Account, AppConfig, write_account_cookie
 
 _orig_create_connection = _u3conn.create_connection
 _current_ip: str | None = None
@@ -116,9 +117,56 @@ class ShireClient:
                 continue
         raise ShireError("所有 Cloudflare 边缘 IP 都不可用，检查网络或 config/app.yaml 的 edge_ips")
 
+    # -- 登录态（直接存在账号文件里）--------------------------------------
+    def save_session_cache(self) -> None:
+        """登录成功后把 cookie 写回 accounts/<账号>.yaml 的 cookie: 块。"""
+        if not self.app.cookie_persist or not self.account.source:
+            return
+        pairs = {c.name: c.value for c in self.session.cookies}
+        if not pairs:
+            return
+        created = int(time.time())
+        if write_account_cookie(Path(self.account.source), pairs, created):
+            self.account.cookie = dict(pairs)
+            self.account.cookie_saved_at = created
+
+    def clear_session_cache(self) -> None:
+        if not self.account.source:
+            return
+        if write_account_cookie(Path(self.account.source), {}, 0):
+            self.account.cookie = {}
+            self.account.cookie_saved_at = 0
+
+    def try_cached_session(self) -> bool:
+        """用账号文件里保存的 cookie 直接验一下是否还有效。"""
+        if not self.account.cookie or not self.account.source:
+            return False
+        if self.app.cookie_ttl and self.account.cookie_saved_at:
+            if time.time() - self.account.cookie_saved_at > self.app.cookie_ttl:
+                self.clear_session_cache()      # 太旧了，丢弃后重新登录
+                return False
+
+        for name, value in self.account.cookie.items():
+            self.session.cookies.set(name, value, domain=self.app.domain, path="/")
+
+        try:
+            r = self._get("/main/forum.php")
+        except Exception:  # noqa: BLE001
+            self.session.cookies.clear()
+            return False
+        if r.status_code == 200 and re.search(r"action=logout", r.text):
+            return True
+        # cookie 失效（改过密码 / 被踢 / 过期），清掉走正常登录
+        self.session.cookies.clear()
+        self.clear_session_cache()
+        return False
+
     # -- 登录 -------------------------------------------------------------
     def login(self) -> str:
-        """登录；返回 'ok' 或 'already'。UCenter 后端偶发 503，故做重试。"""
+        """登录；返回 'ok' / 'already' / 'cached'。UCenter 后端偶发 503，故做重试。"""
+        if self.try_cached_session():
+            return "cached"
+
         last = ""
         for _attempt in range(1, self.app.login_retries + 1):
             self.session.cookies.clear()
@@ -159,6 +207,7 @@ class ShireClient:
                 timeout=self.app.http_timeout,
             )
             if self.session.cookies.get("0Xg2_2132_auth"):
+                self.save_session_cache()
                 return "ok"
             detail = _extract_error(r.text)
             # 密码错误次数过多会按 IP 临时锁定 15 分钟，此时重试只会延长锁定
@@ -269,7 +318,10 @@ def run_account(app: AppConfig, account: Account, dry_run: bool = False) -> Chec
         res.steps.append(f"签到前 人气={res.before.renqi}")
 
         status = client.login()
-        res.steps.append("已是登录态" if status == "already" else "登录成功")
+        label = {"already": "已是登录态", "cached": "复用本地 cookie（未重新登录）"}.get(status)
+        if not label:
+            label = "登录成功" + ("（已写入账号文件）" if app.cookie_persist else "")
+        res.steps.append(label)
 
         if dry_run:
             res.steps.append("dry-run：跳过首页访问")

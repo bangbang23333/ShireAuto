@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import copy
+import json
+import os
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -29,6 +32,8 @@ DEFAULT_APP: dict[str, Any] = {
     "retry_delay": 0.8,          # 秒，失败重试间隔
     "cookietime": 2592000,       # 登录 cookie 有效期（秒），30 天
     "visit_paths": ["/", "/main/forum.php"],   # 签到触发路径（按顺序访问）
+    "cookie_persist": True,      # 把登录成功的 cookie 写回 accounts/<账号>.yaml
+    "cookie_ttl": 604800,        # 账号文件里的 cookie 最多复用 7 天，过期强制重新登录
     "log_dir": "logs",
 }
 
@@ -63,6 +68,8 @@ class Account:
     notify: dict[str, Any] = field(default_factory=dict)   # 账号级邮件覆盖
     overrides: dict[str, Any] = field(default_factory=dict)  # 账号级 app 覆盖
     source: Path | None = None
+    cookie: dict[str, str] = field(default_factory=dict)   # 上次登录成功保存的 cookie
+    cookie_saved_at: int = 0
 
     @property
     def display(self) -> str:
@@ -80,6 +87,8 @@ class AppConfig:
     cookietime: int
     visit_paths: list[str]
     log_dir: Path
+    cookie_persist: bool = True
+    cookie_ttl: int = 604800
 
     @property
     def base_url(self) -> str:
@@ -153,6 +162,8 @@ def load_app(root: Path) -> AppConfig:
         cookietime=int(data["cookietime"]),
         visit_paths=[str(x) for x in data["visit_paths"]],
         log_dir=(root / str(data["log_dir"])),
+        cookie_persist=bool(data["cookie_persist"]),
+        cookie_ttl=int(data["cookie_ttl"]),
     )
 
 
@@ -184,7 +195,7 @@ def load_mail(root: Path) -> MailConfig:
     )
 
 
-_RESERVED_KEYS = {"username", "password", "enabled", "label", "notify"}
+_RESERVED_KEYS = {"username", "password", "enabled", "label", "notify", "cookie"}
 
 
 def load_accounts(root: Path, only: list[str] | None = None) -> list[Account]:
@@ -214,6 +225,19 @@ def load_accounts(root: Path, only: list[str] | None = None) -> list[Account]:
         overrides = {k: v for k, v in data.items()
                      if k not in _RESERVED_KEYS and k in app_known}
 
+        cookie_raw = data.get("cookie") or {}
+        cookie: dict[str, str] = {}
+        saved_at = 0
+        if isinstance(cookie_raw, dict):
+            for k, v in cookie_raw.items():
+                if k == "saved_at":
+                    try:
+                        saved_at = int(v)
+                    except (TypeError, ValueError):
+                        saved_at = 0
+                elif v is not None:
+                    cookie[str(k)] = str(v)
+
         accounts.append(Account(
             name=path.stem,
             username=username,
@@ -223,6 +247,8 @@ def load_accounts(root: Path, only: list[str] | None = None) -> list[Account]:
             notify=notify,
             overrides=overrides,
             source=path,
+            cookie=cookie,
+            cookie_saved_at=saved_at,
         ))
 
     if only:
@@ -249,8 +275,11 @@ def apply_account_overrides(app: AppConfig, account: Account) -> AppConfig:
         "cookietime": app.cookietime,
         "visit_paths": app.visit_paths,
         "log_dir": str(app.log_dir),
+        "cookie_persist": app.cookie_persist,
+        "cookie_ttl": app.cookie_ttl,
     }
     data.update(account.overrides)
+    log_dir = Path(str(data["log_dir"]))
     return AppConfig(
         domain=str(data["domain"]),
         edge_ips=[str(x) for x in data["edge_ips"]],
@@ -260,6 +289,57 @@ def apply_account_overrides(app: AppConfig, account: Account) -> AppConfig:
         retry_delay=float(data["retry_delay"]),
         cookietime=int(data["cookietime"]),
         visit_paths=[str(x) for x in data["visit_paths"]],
-        log_dir=Path(data["log_dir"]) if Path(str(data["log_dir"])).is_absolute()
-        else app.log_dir,
+        log_dir=log_dir if log_dir.is_absolute() else app.log_dir,
+        cookie_persist=bool(data["cookie_persist"]),
+        cookie_ttl=int(data["cookie_ttl"]),
     )
+
+
+# ---------------------------------------------------------------------------
+# 把 cookie 写回账号文件（只动 cookie: 这一块，保留其余内容和注释）
+# ---------------------------------------------------------------------------
+_COOKIE_KEY = re.compile(r"^cookie\s*:")
+
+
+def write_account_cookie(path: Path, cookies: dict[str, str], saved_at: int) -> bool:
+    """在账号 yaml 末尾维护一段 cookie 块；cookies 为空表示删除该块。"""
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        return False
+
+    out: list[str] = []
+    skipping = False
+    for line in text.splitlines():
+        if not skipping and _COOKIE_KEY.match(line):
+            skipping = True
+            continue
+        if skipping:
+            # cookie 块在下一个顶格行（非空、非缩进）处结束
+            if line.strip() and not line[:1].isspace():
+                skipping = False
+            else:
+                continue
+        out.append(line)
+
+    while out and not out[-1].strip():
+        out.pop()
+
+    if cookies:
+        out.append("")
+        out.append("cookie:")
+        out.append(f"  saved_at: {saved_at}")
+        for name, value in cookies.items():
+            out.append(f"  {name}: {json.dumps(value, ensure_ascii=False)}")
+
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    try:
+        tmp.write_text("\n".join(out) + "\n", encoding="utf-8")
+        os.replace(tmp, path)
+    except OSError:
+        try:
+            tmp.unlink()
+        except OSError:
+            pass
+        return False
+    return True
