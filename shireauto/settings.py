@@ -195,8 +195,8 @@ def load_accounts(root: Path, only: list[str] | None = None) -> list[Account]:
 
     files = sorted(p for p in acc_dir.glob("*.y*ml")
                    if not p.stem.startswith(("example", "_")))
-    if not files:
-        raise ConfigError(f"{acc_dir} 里没有任何账号配置文件（可复制 example.yaml）")
+    if not files and not only:
+        return []
 
     app_known = set(DEFAULT_APP)
     accounts: list[Account] = []

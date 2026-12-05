@@ -77,7 +77,7 @@ cp config/mail.example.yaml config/mail.yaml
 ```
 
 ```yaml
-enabled: true
+enabled: true            # 模板里默认 false，填好凭据后再打开
 host: smtp.qq.com
 port: 465
 security: ssl            # ssl | starttls | none

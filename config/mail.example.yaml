@@ -3,7 +3,7 @@
 # 用法：复制成 config/mail.yaml 后填写；mail.yaml 不会提交到仓库。
 # 不想要通知就把 enabled 设为 false（或运行时加 --no-mail）。
 
-enabled: true
+enabled: false          # 填好下面的账号/授权码后再改成 true
 
 # --- SMTP 服务器 ---------------------------------------------------------
 # 常见配置：
