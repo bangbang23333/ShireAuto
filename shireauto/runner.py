@@ -7,7 +7,8 @@ from pathlib import Path
 
 from .client import CheckinResult, run_account
 from .notifier import MailError, build_report, send_mail
-from .settings import Account, AppConfig, MailConfig, apply_account_overrides
+from .settings import (Account, AppConfig, ConfigError, MailConfig,
+                       apply_account_overrides)
 
 
 def _mail_recipients(mail: MailConfig, accounts: list[Account], results: list[CheckinResult]) -> list[str]:
@@ -78,7 +79,7 @@ def run_all(app: AppConfig, mail: MailConfig, accounts: list[Account],
                 used = send_mail(mail, mail.subject_prefix + subject, text, html, to=recipients)
                 sent = used
                 print(f"\n[mail] 已发送给：{', '.join(used)}")
-            except MailError as exc:
+            except (MailError, ConfigError) as exc:
                 print(f"\n[mail] 发送失败：{exc}")
 
     ok = sum(1 for r in results if r.ok)

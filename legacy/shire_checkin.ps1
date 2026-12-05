@@ -10,8 +10,8 @@
 #   .\shire_checkin.ps1 -UseCookie "0Xg2_2132_auth=xxxx"
 #
 param(
-    [string]$User = "zhuqiu",
-    [string]$Pass = "zhuqiu2333",
+    [string]$User = "your_username",
+    [string]$Pass = "your_password",
     [switch]$DryRun,
     [string]$UseCookie
 )

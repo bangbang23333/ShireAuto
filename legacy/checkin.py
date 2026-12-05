@@ -10,8 +10,8 @@
 
 本脚本做三件事：登录 -> 打开首页 -> 读取「我的积分」确认今天是否已结算。
 用法：
-    python checkin.py                                  # 默认账号 zhuqiu
-    python checkin.py --user paigu_ya --pass cks2677561 # 指定账号
+    python checkin.py                                  # 默认账号见文件头部常量
+    python checkin.py --user your_username --pass your_password  # 指定账号
     python checkin.py --dry-run                        # 只登录+检查，不额外访问首页
 """
 from __future__ import annotations
@@ -40,8 +40,8 @@ except Exception:  # pragma: no cover
 # --------------------------------------------------------------------------
 DOMAIN = "www.shireyishunjian.com"
 BASE = f"https://{DOMAIN}"
-USERNAME = "zhuqiu"
-PASSWORD = "zhuqiu2333"
+USERNAME = "your_username"
+PASSWORD = "your_password"
 
 # 本机 DNS 被污染（www 会解析到 199.16.x.x，连不上），所以直连 Cloudflare 边缘 IP，
 # 但 TLS SNI / Host 仍用域名。多个 IP 轮询，任意一个可用即可。
@@ -195,7 +195,7 @@ def read_credits(s: requests.Session) -> dict:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--user", default=None, help="用户名（默认 zhuqiu）")
+    ap.add_argument("--user", default=None, help="用户名")
     ap.add_argument("--pass", dest="password", default=None, help="密码")
     ap.add_argument("--dry-run", action="store_true", help="登录后不访问首页")
     ap.add_argument("--verbose", action="store_true")

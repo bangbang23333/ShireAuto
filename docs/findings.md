@@ -1,6 +1,6 @@
 # 湿热一瞬间（shireyishunjian.com）签到机制分析
 
-分析时间：2026-12-06 03:1x–03:3x（Asia/Shanghai），测试账号 `zhuqiu`（uid 775167）。
+分析时间：2026-12-06 03:1x–03:3x（Asia/Shanghai），测试账号 `zhuqiu`（uid <uid>）。
 
 ## 一、结论：站点没有"签到"按钮，签到 = Discuz 积分规则「每天登录」
 
@@ -57,8 +57,8 @@ POST /main/member.php?mod=logging&action=login&loginsubmit=yes
 formhash=<formhash>
 referer=https%3A%2F%2Fwww.shireyishunjian.com%2Fmain%2F
 loginfield=username
-username=zhuqiu
-password=zhuqiu2333
+username=<你的用户名>
+password=<你的密码>
 questionid=0
 answer=
 cookietime=2592000
@@ -86,7 +86,7 @@ GET /main/home.php?mod=spacecp&ac=credit&op=base
    正则 <td>人气 <span class="xi1">\+2</span>...<td>([\d\-: ]+)</td>  → 今天是否已有「每天登录」记录
 ```
 
-游客也能看的目标账号空间页可做旁证：`/main/home.php?mod=space&uid=775167`（含 积分/贡献/人气）。
+游客也能看的目标账号空间页可做旁证：`/main/home.php?mod=space&uid=<uid>`（含 积分/贡献/人气）。
 
 ## 四、已知坑
 
@@ -98,7 +98,7 @@ GET /main/home.php?mod=spacecp&ac=credit&op=base
 2. **新前端 `/wetty3api/login` 对这个账号返回 400（空 body）**
    `/wetty3api/viewer/state` 显示 `emailVerified:false, shouldShowOobe:true`，
    说明新 SPA 要求邮箱验证/新手引导，用它登录走不通；**用 Discuz 表单登录**即可，而且登录后新 SPA 也认这个 cookie
-   （`/wetty3api/viewer/state` 返回 `uid:775167`）。
+   （`/wetty3api/viewer/state` 返回 `uid:<uid>`）。
 
 3. 站点登录页的 `?infloat=yes&lssubmit=yes` 浮层接口与普通表单 POST 等价，`inajax=1` 也一样。
 
