@@ -53,10 +53,10 @@ cp accounts/example.yaml accounts/paigu_ya.yaml
 ```
 
 ```yaml
-username: paigu_ya
+username: lumine
 password: 你的密码
 enabled: true          # false = 本次跳过
-label: "排骨鸭"         # 邮件/日志里显示的名字
+label: "荧"         # 邮件/日志里显示的名字
 
 # 可选：这个账号单独指定收件人（不写就用 config/mail.yaml 的 to）
 # notify:
@@ -127,11 +127,11 @@ python run.py --test-mail           # 只测邮件配置
 ```
 == ShireAuto 开始：2 个账号 ==
 
--- [paigu_ya] 排骨鸭 --
+-- [lumine] 荧 --
    结果：成功 人气 371 → 373，新签到 +2，3.1s
      · 边缘 IP 104.21.32.1 | 签到前 人气=371 | 登录成功 | GET / -> 200 | GET /main/forum.php -> 200
 
--- [zhuqiu] 主账号 --
+-- [Aether] 空 --
    结果：成功 人气 6 → 6，今日已签到，3.4s
 ...
 [log] 已写入 logs/run-20261206-033500.log
