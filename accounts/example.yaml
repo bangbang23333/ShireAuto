@@ -1,0 +1,23 @@
+# 单个账号的配置模板
+#
+# 复制成 accounts/<任意名字>.yaml（文件名就是 --account 用的账号名），
+# 例如 accounts/paigu_ya.yaml。真实账号文件已在 .gitignore 里，不会被提交。
+#
+# 文件名不能以 example 或 _ 开头（那些不会加载）。
+
+username: your_username
+password: your_password
+
+enabled: true           # false = 本次运行跳过
+label: "备注名"          # 邮件/日志里显示的名字，可留空
+
+# 可选：只在“有新签到”时给这个账号单独发信给指定邮箱
+# notify:
+#   enabled: true
+#   to:
+#     - someone@example.com
+#   # enabled: false 可以让这个账号不参与任何通知
+
+# 可选：覆盖 config/app.yaml 的全局设置（例如这个账号要更长超时）
+# http_timeout: 45
+# login_retries: 8

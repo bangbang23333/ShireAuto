@@ -1,0 +1,29 @@
+# ShireAuto 全局设置（可选文件；不存在时使用代码里的默认值）
+#
+# 复制成 config/app.yaml 后再改，app.yaml 不会被提交到仓库。
+
+# 站点域名（PC 版目录是 /main/，SPA 是 /wetty3/）
+domain: www.shireyishunjian.com
+
+# 本机 DNS 解析被污染（www 会解析到 199.16.x.x），所以直连 Cloudflare 边缘 IP，
+# TLS 仍用域名做 SNI、证书校验正常。程序会按顺序探测，用第一个能返回 200 的。
+edge_ips:
+  - 104.21.32.1
+  - 188.114.96.1
+  - 162.159.140.1
+  - 104.26.0.1
+  - 172.64.80.1
+
+user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+
+http_timeout: 30      # 单次请求超时（秒）
+login_retries: 5      # 登录重试次数（UCenter 后端偶发 503）
+retry_delay: 0.8      # 重试间隔（秒）
+cookietime: 2592000   # 登录 cookie 有效期（秒），30 天
+
+# 触发签到的访问路径：当天第一次带登录态请求时服务端结算「每天登录」
+visit_paths:
+  - /
+  - /main/forum.php
+
+log_dir: logs

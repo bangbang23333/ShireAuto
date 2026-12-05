@@ -1,0 +1,32 @@
+# 邮件通知配置（独立文件）
+#
+# 用法：复制成 config/mail.yaml 后填写；mail.yaml 不会提交到仓库。
+# 不想要通知就把 enabled 设为 false（或运行时加 --no-mail）。
+
+enabled: true
+
+# --- SMTP 服务器 ---------------------------------------------------------
+# 常见配置：
+#   QQ 邮箱      smtp.qq.com        465 / ssl    （密码填“授权码”，不是 QQ 密码）
+#   foxmail      smtp.qq.com        465 / ssl    （同上）
+#   163          smtp.163.com       465 / ssl    （密码填客户端授权码）
+#   Gmail        smtp.gmail.com     587 / starttls（密码填 App Password）
+#   Outlook      smtp.office365.com 587 / starttls
+#   自建/测试    127.0.0.1          2525 / none   （配合 tools/smtp_sink.py）
+host: smtp.qq.com
+port: 465
+security: ssl          # ssl | starttls | none
+
+username: your@qq.com
+password: "授权码或 App Password"
+
+sender: ""             # 发件人，留空则用 username
+to:
+  - your@qq.com        # 收件人，可写多个
+
+# --- 行为 ---------------------------------------------------------------
+subject_prefix: "[ShireAuto] "
+timeout: 20
+skip_if_no_new_checkin: false   # true = 本次没有任何新签到就不发信
+send_on_failure: true           # 有账号失败时是否也发信
+html: true                      # 同时发送 HTML 版本（表格更好看）
